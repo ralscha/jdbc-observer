@@ -162,6 +162,8 @@ public final class ObserverApp extends JFrame {
 
 	private JMenuItem explainMenuItem;
 
+	private JMenuItem copySqlMenuItem;
+
 	private JPopupMenu filtersPopup;
 
 	private final int port;
@@ -303,6 +305,23 @@ public final class ObserverApp extends JFrame {
 		this.explainMenuItem.addActionListener(event -> explainSelectedSql());
 		this.explainMenuItem.setEnabled(false);
 		analyze.add(this.explainMenuItem);
+		this.copySqlMenuItem = new JMenuItem("Copy selected SQL");
+		this.copySqlMenuItem.setEnabled(false);
+		this.copySqlMenuItem.addActionListener(ignored -> {
+			SqlEvent selected = selectedEvent();
+			if (selected == null)
+				return;
+			String sql = selected.rawSql().isBlank() ? selected.sql() : selected.rawSql();
+			try {
+				java.awt.Toolkit.getDefaultToolkit()
+					.getSystemClipboard()
+					.setContents(new java.awt.datatransfer.StringSelection(sql), null);
+			}
+			catch (IllegalStateException unavailable) {
+				JOptionPane.showMessageDialog(this, "The clipboard is busy. Try copying again.");
+			}
+		});
+		analyze.add(this.copySqlMenuItem);
 		analyze.addSeparator();
 		var transactions = new JMenuItem("Transactions");
 		transactions.addActionListener(event -> showTransactions());
@@ -630,6 +649,10 @@ public final class ObserverApp extends JFrame {
 		this.explainIndicator.setVisible(running);
 		this.explainIndicator.setText(running ? "EXPLAIN running…" : "");
 		this.explainIndicator.setForeground(this.darkMode ? new Color(147, 197, 253) : new Color(29, 78, 216));
+		if (this.copySqlMenuItem != null) {
+			this.copySqlMenuItem.setEnabled(
+					selectedEvent != null && !(selectedEvent.rawSql().isBlank() && selectedEvent.sql().isBlank()));
+		}
 		if (this.explainMenuItem != null) {
 			this.explainMenuItem.setEnabled(connected && !running && isExplainable(selectedEvent));
 			this.explainMenuItem.setToolTipText(!connected ? "Connect to an agent to request an execution plan"
